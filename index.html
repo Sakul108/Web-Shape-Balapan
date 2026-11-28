@@ -12,40 +12,53 @@
       })();
     </script>
 
-    <!-- Primary SEO -->
+    <!-- Google tag (GTM-N9QWVXS9) -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N9QWVXS9"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+    <!-- End Google tag -->
+
+    <!-- Primary SEO (Seo.jsx overwrites title, description and canonical per page once the app loads) -->
     <title>Shape Balapan | Play-Based Learning for Nepal's Children</title>
     <meta name="description" content="Shape Balapan is a Nepali educational initiative bringing play-based and game-based learning into primary classrooms. We research, design, and deliver joyful, curiosity-driven education for children across Nepal." />
     <meta name="keywords" content="play-based learning Nepal, game-based education Nepal, Shape Balapan, primary education Nepal, child education Kathmandu, curiosity-driven learning, educational research Nepal" />
     <meta name="author" content="Shape Balapan" />
-    <link rel="canonical" href="https://shapebalapan.org/" />
+    <meta name="theme-color" content="#183B4E" />
+    <link rel="canonical" href="https://shape-balapan.ird.com.np/" />
+
+    <!-- Google Search Console verification: paste your tag here, for example:
+    <meta name="google-site-verification" content="YOUR_CODE" />
+    -->
+
+    <!-- Link previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shape Balapan" />
+    <meta property="og:title" content="Shape Balapan | Play-Based Learning for Nepal's Children" />
+    <meta property="og:description" content="Play-based, game-led learning for Nepal's primary classrooms, and research on how it can shape policy." />
+    <meta property="og:url" content="https://shape-balapan.ird.com.np/" />
+    <meta property="og:image" content="https://shape-balapan.ird.com.np/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=ABeeZee:ital@0;1&display=swap" rel="stylesheet" />
-
-    <!-- Structured Data -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "EducationalOrganization",
-      "name": "Shape Balapan",
-      "url": "https://shapebalapan.org",
-      "description": "Shape Balapan is a Nepali initiative bringing play-based and game-based learning into primary classrooms across Nepal.",
-      "email": "shapebalapan@gmail.com",
-      "sameAs": [
-        "https://www.instagram.com/shape_balapan"
-      ],
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Kathmandu",
-        "addressCountry": "NP"
-      }
-    }
-    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>Shape Balapan: play-based learning in Nepal</h1>
+      <p>Shape Balapan, an initiative of the Institute for Rural Development, brings play-based, game-led learning into Nepal's primary classrooms and researches how it can shape education policy.</p>
+      <ul>
+        <li><a href="/projects">Projects</a></li>
+        <li><a href="/vision">Our vision</a></li>
+        <li><a href="/team">Team</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

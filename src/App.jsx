@@ -10,27 +10,27 @@ import Stories from './components/Stories'
 import Projects from './components/Projects'
 import KaskiCaseStudy from './components/KaskiCaseStudy'
 import Contact from './components/Contact'
+import Analytics from './components/Analytics'
 
-
-
+// Scroll to top on page change, unless the link points to a section
 function ScrollToTop() {
-  const { pathname, hash, search } = useLocation();
+  const { pathname, hash, search } = useLocation()
 
   useEffect(() => {
-    const hasSection = hash || new URLSearchParams(search).get("section");
-    if (hasSection) return;
+    const hasSection = hash || new URLSearchParams(search).get("section")
+    if (hasSection) return
 
-    window.scrollTo(0, 0);
-  }, [pathname, hash, search]);
+    window.scrollTo(0, 0)
+  }, [pathname, hash, search])
 
-  return null;
+  return null
 }
 
 function App() {
   return (
     <>
-
       <ScrollToTop />
+      <Analytics />
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -40,7 +40,6 @@ function App() {
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/kaski-case-study" element={<KaskiCaseStudy />} />
         <Route path="/contact" element={<Contact />} />
-
       </Routes>
       <Footer />
     </>

@@ -1,7 +1,11 @@
-import { useNavigate } from "react-router-dom"
-import { ArrowRight, Star } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Star, X, ChevronLeft, ChevronRight } from "lucide-react"
+import "../styles/sb.css"
+import Seo from "../components/Seo"
+import { SITE, crumbs } from "../components/seoData"
+import { Eyebrow, Squiggle, Wave, CtaBand } from "../components/ui"
 
-import heroImg    from "../assets/images/Stories.webp"
+import heroImg   from "../assets/images/Stories.webp"
 import Tika      from "../assets/images/artwork/Tika.webp"
 import TV        from "../assets/images/artwork/TV.webp"
 import Village   from "../assets/images/artwork/Village.webp"
@@ -13,447 +17,231 @@ import Fish      from "../assets/images/artwork/Fish.webp"
 import Festivals from "../assets/images/artwork/Festivals.webp"
 import Art       from "../assets/images/artwork/Art.webp"
 
+// Where the hero photo is cropped
+const HERO_FOCUS = "center 50%"
 
+// Three themes and their colors
 const THEMES = {
-  "Culture":       { color: "#C9684F", bg: "#E8927A22", label: "Culture"       },
-  "Education":     { color: "#3F86B0", bg: "#7EB5D622", label: "Education"     },
-  "Nature & Play": { color: "#5E9150", bg: "#9AC48C22", label: "Nature & Play" },
+  "Culture":       { color: "#C9684F", bg: "#E8927A22" },
+  "Education":     { color: "#3F86B0", bg: "#7EB5D622" },
+  "Nature & Play": { color: "#5E9150", bg: "#9AC48C22" },
 }
+const THEMES_LIST = Object.keys(THEMES)
+const themeVars = (theme) => ({ "--t": THEMES[theme].color, "--tb": THEMES[theme].bg })
 
+// Artworks (featured ones get a gold star)
 const ARTWORKS = [
-  {
-    id: "dashain",
-    image: Tika,
-    title: "Tika Day",
-    theme: "Culture",
-    medium: "Crayon on paper",
-    caption: "A student reflecting the moment of receiving tika from their elders — red forehead, kites, swings and comfort.",
-    featured: true,
-  },
-  {
-    id: "village",
-    image: Village,
-    title: "The Village",
-    theme: "Nature & Play",
-    medium: "Watercolour",
-    caption: "Washed in watercolors and memories; a glimpse of the village where the air is pure, the hills stand as old guardians, and every stone house has a story to tell.",
-    featured: true,
-  },
-  {
-    id: "saraswati-puja",
-    image: Saraswati,
-    title: "The Melody of Wisdom",
-    theme: "Culture",
-    medium: "Watercolor on paper",
-    caption: "A young learner reflecting on the blessings of the goddess of knowledge — a wooden veena, flowing white robes, musical notes, and deep focus.",
-    featured: true,
-  },
-  {
-    id: "bal-krishna",
-    image: Festivals,
-    title: "Little Krishna",
-    theme: "Culture",
-    medium: "Colored pencil and marker on paper",
-    caption: "A primary student reflecting on the playful legends of Janmashtami — yellow robes, peacock feathers, butter pots, and mischievous eyes.",
-    featured: true,
-  },
-  {
-    id: "TV",
-    image: TV,
-    title: "Digital World",
-    theme: "Education",
-    medium: "Markers",
-    caption: "A primary student reflecting on the joy of weekend mornings — favorite cartoons, bright screens, imaginary friends, and pure excitement.",
-    featured: true,
-  },
-  {
-    id: "pencil-portrait",
-    image: Art,
-    title: "Serenity",
-    theme: "Culture",
-    medium: "Pencil shading on paper",
-    caption: "A young learner reflecting on the calmness of maternal traditions — closed eyes, gentle features, traditional bindi, and silent devotion.",
-    featured: true,
-  },
-  {
-    id: "planting-trees",
-    image: Env,
-    title: "Nurturing the Roots",
-    theme: "Nature & Play",
-    medium: "Sketch pen and marker on paper",
-    caption: "A primary student reflecting on a school environmental day — young saplings, watering cans, loose soil, and shared teamwork.",
-    featured: false,
-  },
-  {
-    id: "holi-celebration",
-    image: Holi,
-    title: "Colors of Joy",
-    theme: "Culture",
-    medium: "Crayon and marker on paper",
-    caption: "A primary student reflecting on the madness of a spring festival — flying water balloons, colored powder, wet clothes, and pure laughter.",
-    featured: false,
-  },
-  {
-    id: "childrens-day",
-    image: Child,
-    title: "Hand in Hand",
-    theme: "Education",
-    medium: "Colored pencil and crayon on paper",
-    caption: "A primary student celebrating the spirit of togetherness — smiling faces, linked hands, playground unity, and inclusive friendships.",
-    featured: false,
-  },
-  {
-    id: "colorful-fishes",
-    image: Fish,
-    title: "Friends in the Deep",
-    theme: "Nature & Play",
-    medium: "Sketch pen and marker on paper",
-    caption: "A primary student exploring the mysteries of underwater life — vibrant fish scales, rolling ocean waves, deep currents, and silent companionship.",
-    featured: false,
-  },
+  { id: "dashain", image: Tika, title: "Tika Day", theme: "Culture", medium: "Crayon on paper", caption: "A student reflecting the moment of receiving tika from their elders — red forehead, kites, swings and comfort.", featured: true },
+  { id: "village", image: Village, title: "The Village", theme: "Nature & Play", medium: "Watercolour", caption: "Washed in watercolors and memories; a glimpse of the village where the air is pure, the hills stand as old guardians, and every stone house has a story to tell.", featured: true },
+  { id: "saraswati-puja", image: Saraswati, title: "The Melody of Wisdom", theme: "Culture", medium: "Watercolor on paper", caption: "A young learner reflecting on the blessings of the goddess of knowledge — a wooden veena, flowing white robes, musical notes, and deep focus.", featured: true },
+  { id: "bal-krishna", image: Festivals, title: "Little Krishna", theme: "Culture", medium: "Colored pencil and marker on paper", caption: "A primary student reflecting on the playful legends of Janmashtami — yellow robes, peacock feathers, butter pots, and mischievous eyes.", featured: true },
+  { id: "TV", image: TV, title: "Digital World", theme: "Education", medium: "Markers", caption: "A primary student reflecting on the joy of weekend mornings — favorite cartoons, bright screens, imaginary friends, and pure excitement.", featured: true },
+  { id: "pencil-portrait", image: Art, title: "Serenity", theme: "Culture", medium: "Pencil shading on paper", caption: "A young learner reflecting on the calmness of maternal traditions — closed eyes, gentle features, traditional bindi, and silent devotion.", featured: true },
+  { id: "planting-trees", image: Env, title: "Nurturing the Roots", theme: "Nature & Play", medium: "Sketch pen and marker on paper", caption: "A primary student reflecting on a school environmental day — young saplings, watering cans, loose soil, and shared teamwork.", featured: false },
+  { id: "holi-celebration", image: Holi, title: "Colors of Joy", theme: "Culture", medium: "Crayon and marker on paper", caption: "A primary student reflecting on the madness of a spring festival — flying water balloons, colored powder, wet clothes, and pure laughter.", featured: false },
+  { id: "childrens-day", image: Child, title: "Hand in Hand", theme: "Education", medium: "Colored pencil and crayon on paper", caption: "A primary student celebrating the spirit of togetherness — smiling faces, linked hands, playground unity, and inclusive friendships.", featured: false },
+  { id: "colorful-fishes", image: Fish, title: "Friends in the Deep", theme: "Nature & Play", medium: "Sketch pen and marker on paper", caption: "A primary student exploring the mysteries of underwater life — vibrant fish scales, rolling ocean waves, deep currents, and silent companionship.", featured: false },
 ]
 
-const FEATURED    = ARTWORKS.filter(a => a.featured)
-const GALLERY     = ARTWORKS.filter(a => !a.featured)
-const THEMES_LIST = Object.keys(THEMES)
+// Structured data for search engines
+const LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Their Stories in Colour: student artwork from Shape Balapan",
+    url: `${SITE}/stories`,
+    about: "Artwork made by children after play-based learning sessions in Nepal",
+    isPartOf: { "@id": `${SITE}/#website` },
+  },
+  crumbs([["Home", "/"], ["Stories", "/stories"]]),
+]
 
-
-const TopLink = ({ to, children, style = {}, onMouseEnter, onMouseLeave }) => {
-  const navigate = useNavigate()
-  const handleClick = (e) => {
-    e.preventDefault()
-    window.scrollTo({ top: 0, behavior: "instant" })
-    navigate(to)
-  }
-  return (
-    <a href={to} onClick={handleClick} style={style}
-      onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-      {children}
-    </a>
-  )
-}
-
-const Eyebrow = ({ label, dark = false }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-    <div style={{ width: 28, height: 3, borderRadius: 2, background: "#DDA853" }} />
-    <span style={{
-      fontSize: 12, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase",
-      color: dark ? "rgba(221,168,83,0.90)" : "#27548A",
-    }}>
-      {label}
-    </span>
-  </div>
+// Small colored theme label
+const ThemePill = ({ theme }) => (
+  <span className="theme-pill" style={themeVars(theme)}><i />{theme}</span>
 )
 
-const ThemePill = ({ theme, small = false }) => {
-  const t = THEMES[theme] || THEMES["Culture"]
-  return (
-    <span style={{
-      display: "inline-block",
-      padding: small ? "4px 11px" : "5px 14px",
-      borderRadius: 100,
-      fontSize: small ? 12 : 12,
-      fontWeight: 700,
-      letterSpacing: "0.08em",
-      textTransform: "uppercase",
-      background: t.bg,
-      color: t.color,
-      border: `1px solid ${t.color}55`,
-    }}>
-      {t.label}
-    </span>
-  )
-}
-
-const ArtworkPlaceholder = ({ theme, height }) => {
-  const t = THEMES[theme] || THEMES["Culture"]
-  return <div style={{ width: "100%", height, background: t.bg }} />
-}
-
-const imgZoomIn  = e => { const i = e.currentTarget.querySelector("img"); if (i) i.style.transform = "scale(1.05)" }
-const imgZoomOut = e => { const i = e.currentTarget.querySelector("img"); if (i) i.style.transform = "" }
-
-const FeaturedCard = ({ artwork }) => {
-  const t = THEMES[artwork.theme] || THEMES["Culture"]
-  return (
-    <div style={{
-      background: "#fff", borderRadius: 24, overflow: "hidden",
-      border: "1px solid rgba(24,59,78,0.10)",
-      boxShadow: "0 6px 22px rgba(24,59,78,0.06)",
-      display: "flex", flexDirection: "column", position: "relative",
-      transition: "transform 0.22s ease, box-shadow 0.22s ease",
-    }}
-      onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 20px 48px rgba(24,59,78,0.14)"; imgZoomIn(e) }}
-      onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = "0 6px 22px rgba(24,59,78,0.06)"; imgZoomOut(e) }}
-    >
-      <div style={{
-        position: "absolute", top: 14, right: 14, zIndex: 2,
-        width: 32, height: 32, borderRadius: "50%", background: "#DDA853",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        boxShadow: "0 4px 12px rgba(221,168,83,0.45)",
-      }}>
-        <Star size={14} color="#183B4E" fill="#183B4E" strokeWidth={0} />
-      </div>
-      <div style={{ position: "relative", height: 260, overflow: "hidden" }}>
-        {artwork.image
-          ? <img src={artwork.image} alt={artwork.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transition: "transform 0.5s ease" }} />
-          : <ArtworkPlaceholder theme={artwork.theme} height={260} />
-        }
-        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 4, background: t.color }} />
-      </div>
-      <div style={{ padding: "22px 24px 28px", flex: 1, display: "flex", flexDirection: "column" }}>
-        <div style={{ marginBottom: 10 }}>
-          <ThemePill theme={artwork.theme} />
-        </div>
-        <h3 style={{ margin: "0 0 4px", fontWeight: 900, fontSize: 21, color: "#183B4E", lineHeight: 1.2 }}>
-          "{artwork.title}"
-        </h3>
-        <p style={{ margin: "0 0 12px", fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#27548A" }}>
-          {artwork.medium}
-        </p>
-        <div style={{ width: 28, height: 2, background: "#DDA853", borderRadius: 2, marginBottom: 12 }} />
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.75, color: "rgba(24,59,78,0.80)", flex: 1 }}>
-          {artwork.caption}
-        </p>
-      </div>
+// One artwork card (the photo opens the viewer)
+const ArtCard = ({ artwork, onOpen }) => (
+  <article className="art-card reveal" style={themeVars(artwork.theme)}>
+    <button type="button" className="art-img" onClick={onOpen} aria-label={`View "${artwork.title}" larger`}>
+      <img src={artwork.image} alt={`${artwork.title}: ${artwork.medium}`} loading="lazy" decoding="async" />
+      {artwork.featured && (
+        <span className="art-star" aria-label="Featured artwork"><Star size={14} color="#183B4E" fill="#183B4E" strokeWidth={0} /></span>
+      )}
+    </button>
+    <div className="art-body">
+      <ThemePill theme={artwork.theme} />
+      <h3 className="art-title">“{artwork.title}”</h3>
+      <p className="art-medium">{artwork.medium}</p>
+      <div className="art-rule" />
+      <p className="art-cap">{artwork.caption}</p>
     </div>
-  )
-}
+  </article>
+)
 
-const GalleryCard = ({ artwork }) => {
-  const t = THEMES[artwork.theme] || THEMES["Culture"]
-  return (
-    <div style={{
-      background: "#fff", borderRadius: 20, overflow: "hidden",
-      border: "1px solid rgba(24,59,78,0.08)",
-      boxShadow: "0 4px 16px rgba(24,59,78,0.05)",
-      display: "flex", flexDirection: "column",
-      transition: "transform 0.22s ease, box-shadow 0.22s ease",
-    }}
-      onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.boxShadow = "0 14px 36px rgba(24,59,78,0.12)"; imgZoomIn(e) }}
-      onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = "0 4px 16px rgba(24,59,78,0.05)"; imgZoomOut(e) }}
-    >
-      <div style={{ position: "relative", height: 200, overflow: "hidden" }}>
-        {artwork.image
-          ? <img src={artwork.image} alt={artwork.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transition: "transform 0.5s ease" }} />
-          : <ArtworkPlaceholder theme={artwork.theme} height={200} />
-        }
-        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 3, background: t.color }} />
-      </div>
-      <div style={{ padding: "18px 20px 22px", flex: 1, display: "flex", flexDirection: "column" }}>
-        <div style={{ marginBottom: 8 }}>
-          <ThemePill theme={artwork.theme} small />
-        </div>
-        <p style={{ margin: "0 0 3px", fontWeight: 900, fontSize: 17, color: "#183B4E", lineHeight: 1.25 }}>
-          "{artwork.title}"
-        </p>
-        <p style={{ margin: "0 0 10px", fontSize: 12, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: "#27548A" }}>
-          {artwork.medium}
-        </p>
-        <div style={{ width: 24, height: 2, background: "#DDA853", borderRadius: 2, marginBottom: 10 }} />
-        <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.7, color: "rgba(24,59,78,0.78)", flex: 1 }}>
-          {artwork.caption}
-        </p>
-      </div>
-    </div>
-  )
-}
-
+// One number in the blue stats band
 const Stat = ({ value, label }) => (
-  <div style={{ textAlign: "center" }}>
-    <div style={{ fontWeight: 900, fontSize: "clamp(30px, 4vw, 46px)", color: "#DDA853", lineHeight: 1 }}>{value}</div>
-    <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "rgba(245,238,220,0.75)", marginTop: 6 }}>{label}</div>
-  </div>
+  <div className="stat-item"><b>{value}</b><span>{label}</span></div>
 )
 
+// Stories page
+const Stories = () => {
+  const [theme, setTheme] = useState("All")
+  const [open, setOpen] = useState(null)
+  const touchX = useRef(null)
+  const closeRef = useRef(null)
+  const lastFocus = useRef(null)
 
-const Stories = () => (
-  <main style={{ width: "100%", background: "#F5EEDC" }}>
+  const shown = theme === "All" ? ARTWORKS : ARTWORKS.filter((a) => a.theme === theme)
+  const total = shown.length
+  const isOpen = open !== null && open < total
 
-    <style>{`
-      .stories-spotlight-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-        gap: 28px;
-      }
-      .stories-gallery-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-        gap: 22px;
-      }
-      .stories-stats-row {
-        display: flex;
-        gap: clamp(20px, 5vw, 56px);
-        justify-content: center;
-        flex-wrap: wrap;
-        align-items: center;
-      }
-      .stories-stat-divider {
-        width: 1px; height: 48px;
-        background: rgba(245,238,220,0.18);
-      }
-      .stories-intro-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 32px;
-        align-items: center;
-      }
-      .stories-theme-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: center;
-      }
-      @media (max-width: 560px) {
-        .stories-spotlight-grid { grid-template-columns: 1fr; }
-        .stories-gallery-grid   { grid-template-columns: 1fr; }
-        .stories-stat-divider   { display: none; }
-      }
-    `}</style>
+  const openAt = (i) => { lastFocus.current = document.activeElement; setOpen(i) }
+  const closeBox = useCallback(() => {
+    setOpen(null)
+    if (lastFocus.current && lastFocus.current.focus) lastFocus.current.focus()
+  }, [])
+  const go = useCallback((d) => setOpen((i) => (i === null ? null : (i + d + total) % total)), [total])
 
-    {/* HERO */}
-    <section style={{
-      position: "relative", overflow: "hidden",
-      minHeight: "clamp(320px, 55vh, 620px)",
-      display: "flex", alignItems: "center",
-      borderBottom: "4px solid #DDA853",
-    }}>
-      <div style={{
-        position: "absolute", inset: 0,
-        backgroundImage: `url(${heroImg})`,
-        backgroundSize: "cover", backgroundPosition: "center",
-      }} />
-      {/* Dark gradient overlay removed so the photo shows at full brightness.
-          A soft text shadow on the hero copy keeps it readable. */}
-      <div style={{
-        position: "relative", zIndex: 1,
-        maxWidth: 1060, margin: "0 auto", width: "100%",
-        padding: "clamp(48px, 10vw, 88px) clamp(20px, 4vw, 40px)",
-      }}>
-        <Eyebrow label="Shape Balapan" dark />
-        <h1 style={{
-          margin: "0 0 24px", fontWeight: 900,
-          fontSize: "clamp(48px, 9vw, 100px)",
-          lineHeight: 0.95, letterSpacing: "-0.02em", color: "#F5EEDC",
-          textShadow: "0 2px 18px rgba(11,32,48,0.65)",
-        }}>
-          Their<br /><span style={{ color: "#DDA853" }}>Stories</span><br />in Colour
-        </h1>
-        <svg style={{ display: "block", margin: "0 0 28px" }} width="120" height="11" viewBox="0 0 120 11" fill="none">
-          <path d="M2 8 Q15 3 30 8 Q45 13 60 8 Q75 3 90 8 Q105 13 118 8" stroke="#DDA853" strokeWidth="3" strokeLinecap="round" fill="none" />
-        </svg>
-        <p style={{
-          color: "#F5EEDC",
-          fontSize: "clamp(15px, 1.8vw, 18px)",
-          lineHeight: 1.8, maxWidth: 500, margin: 0,
-          textShadow: "0 1px 12px rgba(11,32,48,0.85)",
-        }}>
-          Every brushstroke here belongs to a child who was given space to imagine.
-          These artworks are the living proof of what play-based learning unlocks.
-        </p>
-      </div>
-    </section>
+  // Keyboard controls and scroll lock while the viewer is open
+  useEffect(() => {
+    if (!isOpen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    const onKey = (e) => {
+      if (e.key === "Escape") closeBox()
+      else if (e.key === "ArrowRight") go(1)
+      else if (e.key === "ArrowLeft") go(-1)
+    }
+    window.addEventListener("keydown", onKey)
+    if (closeRef.current) closeRef.current.focus()
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      document.body.style.overflow = prev
+    }
+  }, [isOpen, closeBox, go])
 
-    {/* STATS BAND */}
-    <section style={{ background: "#27548A", padding: "clamp(28px, 5vw, 48px) clamp(20px, 4vw, 40px)" }}>
-      <div className="stories-stats-row" style={{ maxWidth: 1060, margin: "0 auto" }}>
-        <Stat value={`${ARTWORKS.length}+`} label="Artworks" />
-        <div className="stories-stat-divider" />
-        <Stat value="8+"                      label="Students"  />
-        <div className="stories-stat-divider" />
-        <Stat value={`${THEMES_LIST.length}`} label="Themes"  />
-        <div className="stories-stat-divider" />
-        <Stat value="4+"                      label="Mediums"  />
-      </div>
-    </section>
+  // Swipe on phones
+  const onTouchStart = (e) => { touchX.current = e.touches[0].clientX }
+  const onTouchEnd = (e) => {
+    if (touchX.current === null) return
+    const dx = e.changedTouches[0].clientX - touchX.current
+    touchX.current = null
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1)
+  }
 
-    {/* INTRO */}
-    <section style={{ padding: "clamp(40px, 7vw, 72px) clamp(20px, 4vw, 40px)" }}>
-      <div className="stories-intro-grid" style={{ maxWidth: 1060, margin: "0 auto" }}>
-        <div>
-          <Eyebrow label="About This Gallery" />
-          <h2 style={{ margin: "0 0 20px", fontWeight: 900, fontSize: "clamp(26px, 3.5vw, 42px)", color: "#183B4E", lineHeight: 1.15 }}>
-            Art as evidence of learning
-          </h2>
-          <p style={{ margin: "0 0 16px", fontSize: "clamp(15px, 1.6vw, 17px)", lineHeight: 1.85, color: "rgba(24,59,78,0.80)" }}>
-            After each Shape Balapan session, children are offered unstructured time to draw, paint, or create with whatever materials are available. We don't give them a prompt — we give them freedom. What they choose to make tells us more about what they absorbed than any test could.
-          </p>
-          <p style={{ margin: "0 0 24px", fontSize: "clamp(15px, 1.6vw, 17px)", lineHeight: 1.85, color: "rgba(24,59,78,0.80)" }}>
-            Artworks are organised into three themes that reflect what children returned to most naturally:
-          </p>
-          <div className="stories-theme-row">
-            {THEMES_LIST.map(t => (
-              <span key={t} style={{
-                display: "inline-flex", alignItems: "center", gap: 7,
-                padding: "8px 18px", borderRadius: 100,
-                background: THEMES[t].bg,
-                border: `1.5px solid ${THEMES[t].color}55`,
-                fontSize: 13, fontWeight: 700, letterSpacing: "0.06em",
-                textTransform: "uppercase", color: THEMES[t].color,
-              }}>
-                <span style={{ width: 8, height: 8, borderRadius: "50%", background: THEMES[t].color, display: "inline-block", flexShrink: 0 }} />
-                {t}
-              </span>
-            ))}
+  const current = isOpen ? shown[open] : null
+  const counts = (t) => (t === "All" ? ARTWORKS.length : ARTWORKS.filter((a) => a.theme === t).length)
+
+  return (
+    <main className="sb">
+      <Seo
+        title="Stories: Student Artwork from Shape Balapan | Play-Based Learning in Nepal"
+        description="Browse artwork made by children after Shape Balapan sessions in Nepal: festivals, village life, nature and school, drawn freely with no prompt."
+        path="/stories"
+        jsonLd={LD}
+      />
+
+      {/* Hero (same layout as Team, Vision and Projects) */}
+      <section className="sb-section page-hero tone-navy grain dotgrid">
+        <div className="glow" style={{ top: -90, right: -90, width: 340, height: 340, background: "#DDA853", opacity: 0.12 }} aria-hidden="true" />
+        <div className="sb-wrap page-hero-grid">
+          <div className="page-hero-copy">
+            <Eyebrow label="Shape Balapan" dark />
+            <h1 className="display up">Their<br /><span className="mark">Stories</span><br />in Colour</h1>
+            <Squiggle />
+            <p className="lead">
+              Every brushstroke here belongs to a child who was given space to imagine. These artworks are the living proof of what play-based learning unlocks.
+            </p>
+          </div>
+          <div className="frame up" style={{ animationDelay: ".2s" }}>
+            <div className="frame-img">
+              <img src={heroImg} alt="Children's artwork from Shape Balapan sessions" fetchPriority="high" decoding="async" style={{ objectPosition: HERO_FOCUS }} />
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+        <Wave color="#F5EEDC" />
+      </section>
 
-    {/* SPOTLIGHT */}
-    <section style={{ background: "#EDE6D0", padding: "clamp(40px, 8vw, 80px) clamp(20px, 4vw, 40px)" }}>
-      <div style={{ maxWidth: 1060, margin: "0 auto" }}>
-        <div style={{ marginBottom: 40 }}>
-          <Eyebrow label="Spotlight Art" />
-          <h2 style={{ margin: 0, fontWeight: 900, fontSize: "clamp(28px, 4vw, 48px)", color: "#183B4E", lineHeight: 1.1 }}>
-            Spotlight
-          </h2>
+      {/* Intro */}
+      <section className="sb-section tone-canvas grain">
+        <div className="sb-wrap">
+          <div className="intro-copy">
+            <Eyebrow label="About This Gallery" />
+            <h2 className="h2" style={{ marginBottom: 20, fontSize: "clamp(28px, 4vw, 44px)" }}>Art as evidence of learning</h2>
+            <p>
+              After each Shape Balapan session, children are offered unstructured time to draw, paint, or create with whatever materials are available. We don't give them a prompt — we give them freedom. What they choose to make tells us more about what they absorbed than any test could.
+            </p>
+            <p>Artworks are organised into three themes that reflect what children returned to most naturally:</p>
+            <div className="theme-row">
+              {THEMES_LIST.map((t) => <ThemePill key={t} theme={t} />)}
+            </div>
+          </div>
         </div>
-        <div className="stories-spotlight-grid">
-          {FEATURED.map(a => <FeaturedCard key={a.id} artwork={a} />)}
-        </div>
-      </div>
-    </section>
+      </section>
 
-    {/* FULL GALLERY */}
-    <section style={{ padding: "clamp(40px, 8vw, 80px) clamp(20px, 4vw, 40px)" }}>
-      <div style={{ maxWidth: 1060, margin: "0 auto" }}>
-        <div style={{ marginBottom: 40 }}>
+      {/* Stats */}
+      <section className="sb-section tone-blue stats-band">
+        <div className="sb-wrap stats-row">
+          <Stat value={`${ARTWORKS.length}+`} label="Artworks" />
+          <div className="stat-div" aria-hidden="true" />
+          <Stat value="8+" label="Students" />
+          <div className="stat-div" aria-hidden="true" />
+          <Stat value={`${THEMES_LIST.length}`} label="Themes" />
+          <div className="stat-div" aria-hidden="true" />
+          <Stat value="4+" label="Mediums" />
+        </div>
+      </section>
+
+      {/* Gallery */}
+      <section className="sb-section tone-paper grain" aria-label="Artwork gallery">
+        <div className="sb-wrap">
           <Eyebrow label="The Collection" />
-          <h2 style={{ margin: 0, fontWeight: 900, fontSize: "clamp(28px, 4vw, 48px)", color: "#183B4E", lineHeight: 1.1 }}>
-            All Artworks
-          </h2>
-        </div>
-        <div className="stories-gallery-grid">
-          {GALLERY.map(a => <GalleryCard key={a.id} artwork={a} />)}
-        </div>
-      </div>
-    </section>
+          <h2 className="h2" style={{ marginBottom: 28 }}>All Artworks</h2>
 
-    {/* CTA */}
-    <section style={{ padding: "clamp(40px, 8vw, 80px) 20px", textAlign: "center", background: "#F5EEDC" }}>
-      <h3 style={{ margin: "0 0 8px", fontWeight: 900, fontSize: "clamp(22px, 3vw, 34px)", color: "#183B4E" }}>
-        Meet the people
-      </h3>
-      <p style={{ margin: "0 0 32px", fontSize: 16, color: "rgba(24,59,78,0.68)", lineHeight: 1.6 }}>
-        Every artwork collected by the Team
-      </p>
-      <TopLink to="/team"
-        style={{
-          display: "inline-flex", alignItems: "center", gap: 8,
-          padding: "15px 32px", borderRadius: 100,
-          background: "#DDA853", color: "#183B4E",
-          fontWeight: 700, fontSize: 16, textDecoration: "none",
-          boxShadow: "0 8px 24px rgba(221,168,83,0.24)",
-          transition: "background 0.18s ease",
-        }}
-        onMouseEnter={e => (e.currentTarget.style.background = "#e8c070")}
-        onMouseLeave={e => (e.currentTarget.style.background = "#DDA853")}>
-        Meet our team <ArrowRight size={16} />
-      </TopLink>
-    </section>
+          <div className="filter-bar">
+            <div className="tabs" role="group" aria-label="Filter artworks by theme">
+              {["All", ...THEMES_LIST].map((t) => (
+                <button key={t} type="button" className="tab" aria-pressed={theme === t} onClick={() => { setTheme(t); setOpen(null) }}>
+                  {t} · {counts(t)}
+                </button>
+              ))}
+            </div>
+            <p className="filter-count"><Star size={13} aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 4 }} />= featured · tap a photo to enlarge</p>
+          </div>
 
-  </main>
-)
+          <div className="art-grid">
+            {shown.map((a, i) => <ArtCard key={a.id} artwork={a} onOpen={() => openAt(i)} />)}
+          </div>
+        </div>
+
+        {isOpen && (
+          <div className="lb" role="dialog" aria-modal="true" aria-label={`Artwork ${open + 1} of ${total}`} onClick={closeBox} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <button ref={closeRef} type="button" className="lb-btn lb-close" onClick={(e) => { e.stopPropagation(); closeBox() }} aria-label="Close artwork">
+              <X size={18} />
+            </button>
+            <button type="button" className="lb-btn lb-prev" onClick={(e) => { e.stopPropagation(); go(-1) }} aria-label="Previous artwork">
+              <ChevronLeft size={22} />
+            </button>
+            <button type="button" className="lb-btn lb-next" onClick={(e) => { e.stopPropagation(); go(1) }} aria-label="Next artwork">
+              <ChevronRight size={22} />
+            </button>
+            <figure key={current.id} onClick={(e) => e.stopPropagation()}>
+              <img src={current.image} alt={`${current.title}: ${current.medium}`} />
+              <figcaption className="lb-cap">
+                <b>“{current.title}”</b>
+                {current.caption}
+                <small>{current.medium} · {open + 1} / {total}</small>
+              </figcaption>
+            </figure>
+          </div>
+        )}
+      </section>
+
+      <CtaBand title="Meet the people" sub="Every artwork collected by the Team" to="/team" label="Meet our team" />
+    </main>
+  )
+}
 
 export default Stories
