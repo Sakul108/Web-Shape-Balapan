@@ -59,6 +59,24 @@ const LD = [
   { "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE}/#website`, url: SITE, name: "Shape Balapan", inLanguage: "en", publisher: { "@id": `${SITE}/#org` } },
 ]
 
+// Hero doodle placement and motion. Kept in CSS (not inline) so phones can move them out of the way.
+const HERO_CSS = `
+.hero .sb-wrap{position:relative;z-index:2}
+.hero .doodle{pointer-events:none;z-index:0}
+.star-a{top:46px;left:46%}
+.ring-a{top:30px;right:3%;opacity:.5}
+.twinkle{animation:twinkle 3.6s ease-in-out infinite}
+@keyframes twinkle{
+  0%,100%{transform:scale(1) rotate(0);opacity:.6}
+  50%{transform:scale(1.25) rotate(18deg);opacity:1}
+}
+@media (max-width:700px){
+  .star-a{top:16px;left:auto;right:20px;width:22px;height:22px}
+  .ring-a{width:64px;height:64px;top:8px;right:-16px;opacity:.35}
+}
+@media (prefers-reduced-motion:reduce){.twinkle{animation:none}}
+`
+
 // Photo gallery with a full-screen viewer
 const Moments = () => {
   const [open, setOpen] = useState(null)
@@ -367,10 +385,12 @@ const Home = () => (
 
     {/* Hero */}
     <section className="sb-section hero tone-canvas grain dotgrid">
-      <svg className="doodle bob" aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" style={{ top: 46, left: "46%", opacity: 0.7 }}>
+      <style>{HERO_CSS}</style>
+
+      <svg className="doodle twinkle star-a" aria-hidden="true" width="34" height="34" viewBox="0 0 24 24">
         <path d="M12 1L14.5 9.5 23 12 14.5 14.5 12 23 9.5 14.5 1 12 9.5 9.5Z" fill="none" stroke="#27548A" strokeWidth="1.5" strokeLinejoin="round" />
       </svg>
-      <svg className="doodle spin" aria-hidden="true" width="110" height="110" viewBox="0 0 100 100" style={{ top: 30, right: "3%", opacity: 0.5 }}>
+      <svg className="doodle spin ring-a" aria-hidden="true" width="110" height="110" viewBox="0 0 100 100">
         <circle cx="50" cy="50" r="44" fill="none" stroke="#DDA853" strokeWidth="2" strokeDasharray="3 9" strokeLinecap="round" />
       </svg>
       <svg className="doodle bob hide-sm" aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" style={{ top: "62%", left: "3%", opacity: 0.85 }}>
