@@ -40,14 +40,23 @@ const ebook = {
   pdfHref: `${import.meta.env.BASE_URL}ebook/rethinking-assessment.pdf`,
 }
 
-// Case study details (the page itself is registered in App.jsx)
-const caseStudy = {
-  title: "When learning outcomes are not met",
-  subtitle: "A case study of fifth grade students in Kaski, Nepal",
-  contributors: ["Aastha Ghimire", "Rabina Poudel", "Elvina Baral", "Upsana Thapa"],
-  description: "An account of one classroom, just as Team 2 saw it: homework that looked right, tests that told a different story, and what that means for how learning outcomes are monitored.",
-  path: "/projects/kaski-case-study",
-}
+// Case studies (each page is registered in App.jsx)
+const caseStudies = [
+  {
+    title: "When learning outcomes are not met",
+    subtitle: "A case study of fifth grade students in Kaski, Nepal",
+    contributors: ["Aastha Ghimire", "Rabina Poudel", "Elvina Baral", "Upsana Thapa"],
+    description: "An account of one classroom, just as Team 2 saw it: homework that looked right, tests that told a different story, and what that means for how learning outcomes are monitored.",
+    path: "/projects/kaski-case-study",
+  },
+  {
+    title: "Written worksheets or targeted questioning?",
+    subtitle: "Two uses of the final ten minutes in a Grade 5 mathematics classroom in Nepal",
+    contributors: ["Tol Prasad Kafle", "Mhigshang Yolmo Lo", "Dibyansh Shah"],
+    description: "A pilot comparison across a six-day decimals unit: a whole-class worksheet versus targeted verbal questioning at the end of each lesson, with matched pairs, a blind-scored test, and an honest account of what the data can and cannot show.",
+    path: "/projects/final-ten-minutes-case-study",
+  },
+]
 
 // Winter Camp 2025 tracks
 const winterTracks = [
@@ -89,13 +98,13 @@ const LD = [
         author: ebook.authors.map((name) => ({ "@type": "Person", name })),
         url: `${SITE}/projects?section=ebook`,
       },
-      {
+      ...caseStudies.map((study) => ({
         "@type": "Article",
-        headline: caseStudy.title,
-        description: caseStudy.subtitle,
-        author: caseStudy.contributors.map((name) => ({ "@type": "Person", name })),
-        url: `${SITE}${caseStudy.path}`,
-      },
+        headline: study.title,
+        description: study.subtitle,
+        author: study.contributors.map((name) => ({ "@type": "Person", name })),
+        url: `${SITE}${study.path}`,
+      })),
     ],
   },
   crumbs([["Home", "/"], ["Projects", "/projects"]]),
@@ -222,7 +231,7 @@ const WinterCard = ({ track }) => {
 const Projects = () => {
   const { hash, search } = useLocation()
 
-  // Does the link ask for the e-book or case study?
+  // Does the link ask for the e-book or case studies?
   const urlKey = `${search}|${hash}`
   const wantsEbook = (() => {
     const section = new URLSearchParams(search).get("section")
@@ -269,7 +278,7 @@ const Projects = () => {
     <main className="sb">
       <Seo
         title="Projects: Summer Research Program, Winter Camp & E-Book | Shape Balapan"
-        description="Shape Balapan's projects in Nepal: the 2026 summer research program, the 2025 winter camp, an assessment e-book and a Kaski classroom case study."
+        description="Shape Balapan's projects in Nepal: the 2026 summer research program, the 2025 winter camp, an assessment e-book and two classroom case studies."
         path="/projects"
         jsonLd={LD}
       />
@@ -337,15 +346,17 @@ const Projects = () => {
           <div hidden={summerProject !== "p2"}>
             <SummerCard team={summerTeams[1]} />
 
-            {/* E-book and case study belong to Project 2 */}
+            {/* E-book and case studies belong to Project 2 */}
             <div id="ebook" style={{ marginTop: 40, scrollMarginTop: 96 }}>
               <Eyebrow label="Team 2 Output" dark />
               <h3 className="h2" style={{ fontSize: "clamp(24px, 3.2vw, 34px)", marginBottom: 24 }}>The E-Book</h3>
               <EbookSection book={ebook} />
             </div>
             <div id="case-study" style={{ marginTop: 40, scrollMarginTop: 96 }}>
-              <Eyebrow label="Team 2 Case Study" dark />
-              <CaseStudyCard study={caseStudy} />
+              <Eyebrow label="Team 2 Case Studies" dark />
+              <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+                {caseStudies.map((study) => <CaseStudyCard key={study.path} study={study} />)}
+              </div>
             </div>
           </div>
         </div>

@@ -11,6 +11,7 @@ import Projects from './components/Projects'
 import KaskiCaseStudy from './components/KaskiCaseStudy'
 import Contact from './components/Contact'
 import Analytics from './components/Analytics'
+import MathsCaseStudy from "./components/MathsCaseStudy"
 
 // Scroll to top on page change, unless the link points to a section
 function ScrollToTop() {
@@ -40,6 +41,7 @@ function App() {
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/kaski-case-study" element={<KaskiCaseStudy />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/projects/final-ten-minutes-case-study" element={<MathsCaseStudy />} />
       </Routes>
       <Footer />
     </>
